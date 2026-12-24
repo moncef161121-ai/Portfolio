@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Yassir, frontend developer</title>
+<meta name="claude:search" content="A one-page portfolio for Yassir, a freelance frontend web developer. It has three working mini projects: a to-do list, a color palette maker and a memory card game.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2fb;--card:#fff;--ink:#14204a;--blue:#2747e8;--on:#fff;--sun:#ffc43d;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1533;--card:#18214a;--ink:#e8ecff;--blue:#8ea2ff;--on:#0e1533;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0e1533;--card:#18214a;--ink:#e8ecff;--blue:#8ea2ff;--on:#0e1533;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Bricolage Grotesque",system-ui,sans-serif}
+main{max-width:760px;margin:auto;padding:24px 20px 60px}
+h1{font-size:clamp(2.8rem,11vw,5.5rem);line-height:1;margin:48px 0 16px;font-weight:800}
+h2{margin:0 0 4px;font-size:1.6rem}
+section{background:var(--card);border-radius:18px;padding:24px;margin-top:24px}
+p{max-width:60ch}
+button,input,.btn{font:inherit;border:2px solid var(--blue);border-radius:10px;padding:8px 14px}
+button,.btn{background:var(--blue);color:var(--on);cursor:pointer;text-decoration:none;display:inline-block}
+input{background:var(--card);color:var(--ink);flex:1;min-width:0}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+ul{padding:0;list-style:none}
+li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;overflow-wrap:anywhere}
+li span{cursor:pointer}li.done span{text-decoration:line-through;opacity:.5}
+#pal{display:grid;grid-template-columns:repeat(5,1fr);margin-bottom:12px}
+#pal button{height:110px;border:0;border-radius:0;font-size:.7rem;padding:2px;display:flex;align-items:flex-end;justify-content:center}
+#game{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:320px;margin:12px 0}
+#game button{aspect-ratio:1;font-size:1.6rem;font-weight:800;padding:0}
+#game button.up{background:var(--sun);border-color:var(--sun);color:#14204a}
+</style>
+</head>
+<body>
+<main>
+<h1>Hi, I’m Yassir.<br>I build for the web.</h1>
+<p>I’m a freelance frontend developer. I make clean, fast, responsive interfaces with HTML, CSS and JavaScript. Try my projects right here.</p>
+<a class="btn" href="#contact">Contact me</a>
+
+<section>
+<h2>To-do list</h2>
+<p>Add a task, tap it to finish it.</p>
+<div class="row"><input id="task" placeholder="New task" aria-label="New task"><button id="add">Add task</button></div>
+<ul id="list"></ul>
+</section>
+
+<section>
+<h2>Palette maker</h2>
+<p>Tap a color to copy its code.</p>
+<div id="pal"></div>
+<button id="gen">New palette</button> <span id="msg" role="status"></span>
+</section>
+
+<section>
+<h2>Memory game</h2>
+<p>Find all the pairs. <span id="moves" role="status"></span></p>
+<div id="game"></div>
+<button id="reset">Restart game</button>
+</section>
+
+<section id="contact">
+<h2>Let’s work together</h2>
+<p>I’m available for freelance work.<br>Email: <a href="mailto:moncef161121@gmail.com" style="color:var(--blue)">moncef161121@gmail.com</a></p>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+function add(){
+  const v=$('task').value.trim(); if(!v)return;
+  const li=document.createElement('li'),s=document.createElement('span'),x=document.createElement('button');
+  s.textContent=v; s.tabIndex=0; x.textContent='Delete';
+  s.onclick=()=>li.classList.toggle('done');
+  s.onkeydown=e=>{if(e.key==='Enter')s.click()};
+  x.onclick=()=>li.remove();
+  li.append(s,x); $('list').append(li); $('task').value='';
+}
+$('add').onclick=add;
+$('task').onkeydown=e=>{if(e.key==='Enter')add()};
+
+function palette(){
+  $('pal').innerHTML=''; $('msg').textContent='';
+  const h=Math.random()*360;
+  [20,35,50,68,85].forEach((l,i)=>{
+    const a=.65*Math.min(l,100-l)/100, H=(h+i*18)%360;
+    const f=n=>{const k=(n+H/30)%12;return Math.round(255*(l/100-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')};
+    const c='#'+f(0)+f(8)+f(4), b=document.createElement('button');
+    b.style.background=c; b.style.color=l>49?'#000':'#fff'; b.textContent=c;
+    b.onclick=()=>navigator.clipboard.writeText(c).then(()=>$('msg').textContent='Copied '+c).catch(()=>$('msg').textContent='Copy this: '+c);
+    $('pal').append(b);
+  });
+}
+$('gen').onclick=palette;
+
+let open=[],moves=0,found=0,round=0;
+function game(){
+  round++; open=[]; moves=found=0; $('moves').textContent=''; $('game').innerHTML='';
+  const d=[...'AABBCCDDEEFFGGHH'];
+  for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}
+  d.forEach(v=>{
+    const b=document.createElement('button'); b.setAttribute('aria-label','Card');
+    b.onclick=()=>{
+      if(open.length===2||b.classList.contains('up'))return;
+      b.classList.add('up'); b.textContent=v; b.setAttribute('aria-label',v); open.push(b);
+      if(open.length<2)return;
+      moves++;
+      if(open[0].textContent===v){found++;open=[]}
+      else{const r=round;setTimeout(()=>{if(r!==round)return;open.forEach(c=>{c.classList.remove('up');c.textContent='';c.setAttribute('aria-label','Card')});open=[]},800)}
+      $('moves').textContent=(found===8?'You won! ':'')+'Moves: '+moves;
+    };
+    $('game').append(b);
+  });
+}
+$('reset').onclick=game;
+palette(); game();
+</script>
+</body>
+</html>
